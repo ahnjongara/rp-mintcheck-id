@@ -1,0 +1,29 @@
+{
+  "fetchedAt": "2026-12-22T12:29:15.488Z",
+  "rpc": "https://eth.drpc.org",
+  "contracts": {
+    "rocketStorage": "0x1d8f8f00cfa6758d7be78336684788fb0ee0fa46",
+    "rocketDepositPool": "0xce15294273cfb9d9b628f4d61636623decdf4fdc",
+    "rocketTokenRETH": "0xae78736cd615f374d3085123a210448e74fc6393",
+    "rocketDAOProtocolSettingsDeposit": "0x227be8dd01df8ad9bed0178e4f8cec2996c5c365"
+  },
+  "depositPoolBalanceEth": 16.336320333442742,
+  "maximumDepositEth": 6023503.663679666,
+  "exchangeRateEthPerReth": 1.1782881541075294,
+  "depositEnabled": true,
+  "minimumDepositEth": 0.01,
+  "maximumPoolSizeEth": 6000000,
+  "depositFee": 0.0005,
+  "ethPriceUsd": 1469.7273293,
+  "rethMarketPriceUsd": 1707.8557991205657,
+  "priceSource": "coins.llama.fi",
+  "amountEth": 1,
+  "canMint": true,
+  "rethReceived": 0.8482644899006484,
+  "marketComparison": {
+    "marketReth": 0.8605687494557877,
+    "diffReth": -0.012304259555139252,
+    "diffPct": -1.4297822879253186
+  },
+  "note": "Secondary-market comparison excludes slippage, swap gas and DEX fees."
+}

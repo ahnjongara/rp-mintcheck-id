@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>rp-mintcheck-id — Bisa mint rETH sekarang?</title>
+<style>
+body{font-family:system-ui,sans-serif;max-width:760px;margin:2rem auto;padding:0 1rem;line-height:1.55;color:#17202a;background:#f7f9fb}
+.card{background:#fff;border:1px solid #dfe6ec;border-radius:14px;padding:1.2rem;margin:1rem 0}
+.big{font-size:1.6rem;font-weight:700}.ok{color:#137333}.bad{color:#b3261e}
+table{width:100%;border-collapse:collapse}td{padding:.35rem 0;border-bottom:1px solid #eef2f5}td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+input{font-size:1.1rem;padding:.5rem;width:10rem}button{padding:.55rem 1rem;border-radius:8px;border:0;background:#e4572e;color:#fff;cursor:pointer}
+small{color:#5b6b7a}.src{font-size:.85rem;color:#5b6b7a;word-break:break-all}
+</style></head><body>
+<button id="lang" style="float:right">EN</button>
+<h1>rp-mintcheck-id</h1>
+<p data-id="Bisa mint rETH sekarang? Dapat berapa? Mint atau beli di DEX, mana lebih baik? Data live dari kontrak Rocket Pool, tanpa connect wallet."
+   data-en="Can I mint rETH right now? How much do I get? Mint or buy on a DEX — which is better? Live Rocket Pool contract data, no wallet connection."></p>
+
+<div class="card"><div class="big" id="verdict">…</div><div id="verdictSub"></div></div>
+
+<div class="card">
+<label><span data-id="Jumlah ETH" data-en="ETH amount"></span> <input id="amt" type="number" step="0.01" min="0" value="1"></label>
+<table>
+<tr><td data-id="rETH diterima (mint, setelah fee)" data-en="rETH received (mint, after fee)"></td><td id="mintOut">…</td></tr>
+<tr><td data-id="rETH didapat di pasar sekunder (harga DefiLlama)" data-en="rETH from secondary market (DefiLlama price)"></td><td id="dexOut">…</td></tr>
+<tr><td data-id="Selisih" data-en="Difference"></td><td id="diff">…</td></tr>
+</table>
+<small data-id="Perbandingan pasar sekunder belum termasuk slippage, gas swap, dan fee DEX. Harga pasar bisa berubah cepat."
+ data-en="Secondary-market comparison excludes slippage, swap gas, and DEX fees. Market prices move fast."></small>
+</div>
+
+<div class="card"><table>
+<tr><td>Exchange rate (1 rETH = … ETH)</td><td id="rate">…</td></tr>
+<tr><td data-id="Fee deposit" data-en="Deposit fee"></td><td id="fee">…</td></tr>
+<tr><td data-id="Minimum deposit" data-en="Minimum deposit"></td><td id="min">…</td></tr>
+<tr><td data-id="Saldo deposit pool" data-en="Deposit pool balance"></td><td id="pool">…</td></tr>
+<tr><td data-id="Kapasitas maksimum pool" data-en="Maximum pool size"></td><td id="maxpool">…</td></tr>
+<tr><td data-id="Deposit maksimum saat ini" data-en="Current maximum deposit"></td><td id="maxdep">…</td></tr>
+<tr><td data-id="Harga ETH (DefiLlama)" data-en="ETH price (DefiLlama)"></td><td id="ethpx">…</td></tr>
+<tr><td data-id="Harga rETH pasar (DefiLlama)" data-en="rETH market price (DefiLlama)"></td><td id="rethpx">…</td></tr>
+</table>
+<p class="src" id="src"></p>
+</div>
+<small data-id="Tool read-only. Bukan nasihat keuangan. Angka berubah tiap blok; verifikasi di aplikasi resmi Rocket Pool sebelum transaksi."
+ data-en="Read-only tool. Not financial advice. Numbers change every block; verify in the official Rocket Pool app before transacting."></small>
+
+<script>
+const RPCS=['https://eth.drpc.org','https://cloudflare-eth.com','https://ethereum-rpc.publicnode.com'];
+const RS='0x1d8f8f00cfa6758d7be78336684788fb0ee0fa46';
+const KEYS={dp:'65dd923ddfc8d8ae6088f80077201d2403cbd565f0ba25e09841e2799ec90bb2',
+reth:'e3744443225bff7cc22028be036b80de58057d65a3fdca0a3df329f525e31ccc',
+set:'876d8a498b5341a6b5897a8239bfb0347e2b8d81fe9401d355c1e4b0ecebedaa'};
+const SEL={getAddress:'0x21f8a721',getBalance:'0x12065fe0',getMaximumDepositAmount:'0x1eddb626',
+getExchangeRate:'0xe6aa216c',getDepositEnabled:'0x6ada7847',getMinimumDeposit:'0x035cf142',
+getMaximumDepositPoolSize:'0xfd6ce89e',getDepositFee:'0x0de705b5'};
+let lang='id', D=null;
+async function call(to,data){
+  for(const rpc of RPCS){
+    try{
+      const r=await fetch(rpc,{method:'POST',headers:{'content-type':'application/json'},
+        body:JSON.stringify({jsonrpc:'2.0',id:1,method:'eth_call',params:[{to,data},'latest']})});
+      const j=await r.json();
+      if(j.result && j.result!=='0x') return {rpc,result:j.result};
+    }catch(e){}
+  }
+  throw new Error('All public RPCs failed');
+}
+const num=wei=>Number(BigInt(wei))/1e18;
+const fmt=(x,d=6)=>x.toLocaleString(lang==='id'?'id-ID':'en-US',{maximumFractionDigits:d});
+async function load(){
+  const addr=async k=>'0x'+(await call(RS,SEL.getAddress+k)).result.slice(-40);
+  const [dp,re,set]=await Promise.all([addr(KEYS.dp),addr(KEYS.reth),addr(KEYS.set)]);
+  const vals=await Promise.all([
+    call(dp,SEL.getBalance),call(dp,SEL.getMaximumDepositAmount),call(re,SEL.getExchangeRate),
+    call(set,SEL.getDepositEnabled),call(set,SEL.getMinimumDeposit),
+    call(set,SEL.getMaximumDepositPoolSize),call(set,SEL.getDepositFee)]);
+  const px=await (await fetch('https://coins.llama.fi/prices/current/coingecko:ethereum,ethereum:'+re)).json();
+  D={dp,re,set,pool:num(vals[0].result),maxDep:num(vals[1].result),rate:num(vals[2].result),
+     enabled:BigInt(vals[3].result)===1n,min:num(vals[4].result),maxPool:num(vals[5].result),
+     fee:num(vals[6].result),rpc:vals[0].rpc,
+     ethPx:px.coins['coingecko:ethereum']?.price,rethPx:px.coins['ethereum:'+re]?.price,
+     pxTs:px.coins['ethereum:'+re]?.timestamp,at:new Date()};
+  render();
+}
+function render(){
+  document.querySelectorAll('[data-id]').forEach(el=>el.textContent=el.dataset[lang]);
+  document.getElementById('lang').textContent=lang==='id'?'EN':'ID';
+  if(!D)return;
+  const amt=parseFloat(document.getElementById('amt').value)||0;
+  const can=D.enabled&&amt>=D.min&&amt<=D.maxDep;
+  const v=document.getElementById('verdict');
+  v.textContent=can?(lang==='id'?'✅ Bisa mint sekarang':'✅ You can mint now')
+                   :(lang==='id'?'⛔ Belum bisa mint jumlah itu':'⛔ That amount cannot mint right now');
+  v.className='big '+(can?'ok':'bad');
+  document.getElementById('verdictSub').textContent=!D.enabled
+    ?(lang==='id'?'Deposit sedang dinonaktifkan protokol.':'Deposits are disabled by the protocol.')
+    :amt<D.min?(lang==='id'?`Di bawah minimum ${fmt(D.min,4)} ETH.`:`Below the ${fmt(D.min,4)} ETH minimum.`)
+    :amt>D.maxDep?(lang==='id'?'Melebihi kapasitas deposit saat ini.':'Above current deposit capacity.')
+    :(lang==='id'?'Deposit aktif dan kapasitas cukup.':'Deposits enabled and capacity is available.');
+  const mint=amt*(1-D.fee)/D.rate;
+  const dex=(D.ethPx&&D.rethPx)?amt*D.ethPx/D.rethPx:null;
+  document.getElementById('mintOut').textContent=fmt(mint)+' rETH';
+  document.getElementById('dexOut').textContent=dex?fmt(dex)+' rETH':'—';
+  document.getElementById('diff').textContent=dex
+    ?`${mint>=dex?'+':''}${fmt(mint-dex)} rETH (${fmt((mint/dex-1)*100,3)}%) `+
+     (lang==='id'?(mint>=dex?'mint lebih baik':'pasar lebih baik'):(mint>=dex?'mint is better':'market is better')):'—';
+  document.getElementById('rate').textContent=fmt(D.rate)+' ETH';
+  document.getElementById('fee').textContent=fmt(D.fee*100,3)+'%';
+  document.getElementById('min').textContent=fmt(D.min,4)+' ETH';
+  document.getElementById('pool').textContent=fmt(D.pool,3)+' ETH';
+  document.getElementById('maxpool').textContent=fmt(D.maxPool,0)+' ETH';
+  document.getElementById('maxdep').textContent=fmt(D.maxDep,0)+' ETH';
+  document.getElementById('ethpx').textContent=D.ethPx?'$'+fmt(D.ethPx,2):'—';
+  document.getElementById('rethpx').textContent=D.rethPx?'$'+fmt(D.rethPx,2):'—';
+  document.getElementById('src').textContent=
+    `${lang==='id'?'Sumber':'Source'}: RocketStorage ${RS} → depositPool ${D.dp}, rETH ${D.re}, settings ${D.set} via ${D.rpc}; `+
+    `${lang==='id'?'harga':'prices'}: coins.llama.fi. ${lang==='id'?'Diambil':'Fetched'}: ${D.at.toLocaleString()}.`;
+}
+document.getElementById('amt').addEventListener('input',render);
+document.getElementById('lang').addEventListener('click',()=>{lang=lang==='id'?'en':'id';render();});
+load().catch(e=>{document.getElementById('verdict').textContent='⚠️ '+(lang==='id'?'Gagal mengambil data live: ':'Failed to fetch live data: ')+e.message;});
+</script></body></html>
